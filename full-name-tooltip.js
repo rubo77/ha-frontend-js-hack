@@ -69,14 +69,19 @@
     root.querySelectorAll('hui-entity-badge').forEach(scanEntityBadge);
   }
 
+  // Walk the tree, attach an observer to each root once, and scan every
+  // time — document stays in observedRoots so an early return here would
+  // skip all rescans after the initial one.
   function observe(root, depth = 0) {
-    if (!root || observedRoots.has(root) || depth > MAX_DEPTH) return;
-    observedRoots.add(root);
-    new MutationObserver(scheduleScan).observe(root, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
+    if (!root || depth > MAX_DEPTH) return;
+    if (!observedRoots.has(root)) {
+      observedRoots.add(root);
+      new MutationObserver(scheduleScan).observe(root, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    }
     scan(root);
     root.querySelectorAll('*').forEach((el) => {
       if (el.shadowRoot) observe(el.shadowRoot, depth + 1);
