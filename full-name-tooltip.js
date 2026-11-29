@@ -39,16 +39,14 @@
     return null;
   }
 
-  function setTitle(el, text) {
+  // name = full text when truncated, null otherwise → title falls back
+  // to the bare entity id on non-truncated items.
+  function setTitle(el, name) {
     const host = cardHost(el) ?? el;
     const entityId = findEntityId(el);
-    const title = entityId ? `${text} (${entityId})` : text;
+    const title =
+      name && entityId ? `${name} (${entityId})` : (entityId ?? name ?? '');
     if (host.title !== title) host.title = title;
-  }
-
-  function clearTitle(el) {
-    const host = cardHost(el) ?? el;
-    if (host.title) host.title = '';
   }
 
   // ha-tile-info: .primary/.secondary hold <span> with text-overflow: ellipsis
@@ -66,19 +64,14 @@
       const text = truncated.textContent.trim();
       if (text) return setTitle(truncated, text);
     }
-    clearTitle(info);
+    setTitle(info, null);
   }
 
   // hui-entity-badge: the name text truncates inside <ha-badge>
   function scanEntityBadge(badge) {
     const haBadge = badge.shadowRoot?.querySelector('ha-badge');
     if (!haBadge) return;
-    if (isTruncated(haBadge)) {
-      const text = haBadge.textContent.trim();
-      if (text) setTitle(haBadge, text);
-    } else {
-      clearTitle(haBadge);
-    }
+    setTitle(haBadge, isTruncated(haBadge) ? haBadge.textContent.trim() : null);
   }
 
   function scan(root) {
