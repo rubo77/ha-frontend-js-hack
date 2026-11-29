@@ -27,29 +27,46 @@
     return null;
   }
 
+  // Cards overlay their text with a .background click layer — the element
+  // under the cursor is never the span, so the title must sit on the card
+  // host. Shadow DOM blocks closest(), so climb via getRootNode().host.
+  function cardHost(el) {
+    let node = el;
+    for (let depth = 0; node && depth < MAX_DEPTH; depth++) {
+      if (node.tagName === 'HUI-TILE-CARD' || node.tagName === 'HUI-ENTITY-BADGE') return node;
+      node = node.parentNode ?? node.getRootNode?.().host;
+    }
+    return null;
+  }
+
   function setTitle(el, text) {
+    const host = cardHost(el) ?? el;
     const entityId = findEntityId(el);
     const title = entityId ? `${text} (${entityId})` : text;
-    if (el.title !== title) el.title = title;
+    if (host.title !== title) host.title = title;
   }
 
   function clearTitle(el) {
-    if (el.title) el.title = '';
+    const host = cardHost(el) ?? el;
+    if (host.title) host.title = '';
   }
 
   // ha-tile-info: .primary/.secondary hold <span> with text-overflow: ellipsis
   function scanTileInfo(info) {
+    let truncated = null;
     for (const sel of ['.primary', '.secondary']) {
       const container = info.querySelector(sel);
       const span = container?.querySelector('span') ?? container;
-      if (!span) continue;
-      if (isTruncated(span)) {
-        const text = span.textContent.trim();
-        if (text) setTitle(span, text);
-      } else {
-        clearTitle(span);
+      if (span && isTruncated(span)) {
+        truncated = span;
+        break; // primary wins over secondary
       }
     }
+    if (truncated) {
+      const text = truncated.textContent.trim();
+      if (text) return setTitle(truncated, text);
+    }
+    clearTitle(info);
   }
 
   // hui-entity-badge: the name text truncates inside <ha-badge>
