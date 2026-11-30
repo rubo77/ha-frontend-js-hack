@@ -1,5 +1,8 @@
 // full-name-tooltip.js — adds a native hover tooltip with the full entity
-// name and entity_id to names truncated with "…" in tile cards and badges.
+// name and entity_id to names truncated with "…" in tile cards.
+// Entity badges are not covered: they always render at fit-content width
+// and never truncate (verified: ha-badge is display:inline with
+// clientWidth 0 and .label measures full width even at ~1000px).
 // Loaded via frontend.extra_module_url, served at /local/full-name-tooltip.js.
 
 (() => {
@@ -33,7 +36,7 @@
   function cardHost(el) {
     let node = el;
     for (let depth = 0; node && depth < MAX_DEPTH; depth++) {
-      if (node.tagName === 'HUI-TILE-CARD' || node.tagName === 'HUI-ENTITY-BADGE') return node;
+      if (node.tagName === 'HUI-TILE-CARD') return node;
       node = node.parentNode ?? node.getRootNode?.().host;
     }
     return null;
@@ -67,16 +70,8 @@
     setTitle(info, null);
   }
 
-  // hui-entity-badge: the name text truncates inside <ha-badge>
-  function scanEntityBadge(badge) {
-    const haBadge = badge.shadowRoot?.querySelector('ha-badge');
-    if (!haBadge) return;
-    setTitle(haBadge, isTruncated(haBadge) ? haBadge.textContent.trim() : null);
-  }
-
   function scan(root) {
     root.querySelectorAll('ha-tile-info').forEach(scanTileInfo);
-    root.querySelectorAll('hui-entity-badge').forEach(scanEntityBadge);
   }
 
   // Walk the tree, attach an observer to each root once, and scan every
